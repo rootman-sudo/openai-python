@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rally of the Fallen - Prototype</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #loadingScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #111;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .loadingTitle {
+            font-size: 3em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+        }
+
+        .loadingBar {
+            width: 300px;
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .loadingProgress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        #uiOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .speedometer {
+            position: absolute;
+            bottom: 50px;
+            right: 50px;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(0,0,0,0.8), rgba(0,0,0,0.5));
+            border-radius: 50%;
+            border: 3px solid #4ecdc4;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.5);
+        }
+
+        .speed {
+            font-size: 48px;
+            font-weight: bold;
+            color: #4ecdc4;
+            text-shadow: 0 0 10px rgba(78, 205, 196, 0.8);
+        }
+
+        .speedLabel {
+            font-size: 14px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .raceInfo {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            padding: 20px 40px;
+            border-radius: 10px;
+            border: 2px solid #4ecdc4;
+        }
+
+        .raceTimer {
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .racePosition {
+            font-size: 24px;
+            color: #4ecdc4;
+        }
+
+        .disasterWarning {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.8);
+            animation: pulse 1s infinite;
+            display: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .abilityIndicator {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, rgba(0,0,0,0.8), rgba(0,0,0,0.5));
+            border-radius: 50%;
+            border: 3px solid #4ecdc4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.3s;
+        }
+
+        .abilityIndicator:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.8);
+        }
+
+        .abilityIndicator.cooldown {
+            border-color: #666;
+            opacity: 0.5;
+        }
+
+        .heroMode {
+            position: absolute;
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            animation: heroGlow 2s infinite;
+            display: none;
+        }
+
+        @keyframes heroGlow {
+            0%, 100% { box-shadow: 0 0 30px rgba(255, 107, 107, 0.8); }
+            50% { box-shadow: 0 0 50px rgba(255, 217, 61, 0.8); }
+        }
+
+        .minigame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            border: 3px solid #ffd93d;
+            display: none;
+            pointer-events: auto;
+        }
+
+        .minigameTitle {
+            font-size: 28px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #ffd93d;
+        }
+
+        .minigameContent {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .minigameButton {
+            padding: 15px 30px;
+            font-size: 18px;
+            background: #4ecdc4;
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .minigameButton:hover {
+            transform: scale(1.05);
+            background: #6eddd5;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="loadingScreen">
+            <div class="loadingTitle">Rally of the Fallen</div>
+            <div class="loadingBar">
+                <div class="loadingProgress"></div>
+            </div>
+        </div>
+
+        <div id="uiOverlay">
+            <div class="raceInfo">
+                <div class="raceTimer">0:00</div>
+                <div class="racePosition">Position: 2/2</div>
+            </div>
+
+            <div class="speedometer">
+                <div class="speed">0</div>
+                <div class="speedLabel">KM/H</div>
+            </div>
+
+            <div class="abilityIndicator" id="shieldAbility">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#4ecdc4" stroke-width="2">
+                    <path d="M12 2l8 4v6c0 3.3-1.6 6.3-4.3 8.1L12 22l-3.7-1.9C5.6 18.3 4 15.3 4 12V6l8-4z"/>
+                </svg>
+            </div>
+
+            <div class="disasterWarning" id="disasterWarning">TSUNAMI INCOMING!</div>
+
+            <div class="heroMode" id="heroMode">HERO MODE ACTIVATED</div>
+
+            <div class="minigame" id="minigame">
+                <div class="minigameTitle">STOP THE TSUNAMI!</div>
+                <div class="minigameContent">
+                    <div>Click the glowing orbs to build a barrier!</div>
+                    <canvas id="minigameCanvas" width="400" height="300"></canvas>
+                    <div id="minigameScore">Progress: 0/5</div>
+                </div>
+            </div>
+
+            <div class="instructions">
+                Arrow Keys/WASD: Drive | Space: Shield | E: Handbrake
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Game State
+        const gameState = {
+            phase: 'loading', // loading, racing, disaster, hero, invasion
+            raceTime: 0,
+            playerPosition: 2,
+            speed: 0,
+            maxSpeed: 200,
+            acceleration: 150,
+            deceleration: 100,
+            turnSpeed: 2,
+            shieldCooldown: 0,
+            shieldActive: false,
+            heroMode: false,
+            disasterProgress: 0,
+            minigameScore: 0,
+            minigameActive: false
+        };
+
+        // Three.js Setup
+        let scene, camera, renderer;
+        let playerCar, aiCar, track, tsunami;
+        let clock = new THREE.Clock();
+
+        // Input State
+        const keys = {};
+
+        // Initialize Three.js
+        function initThree() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x4a5f7a, 50, 500);
+
+            camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('gameContainer').appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 1.5);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(50, 100, 50);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.camera.left = -100;
+            directionalLight.shadow.camera.right = 100;
+            directionalLight.shadow.camera.top = 100;
+            directionalLight.shadow.camera.bottom = -100;
+            scene.add(directionalLight);
+
+            // Sky
+            const skyGeometry = new THREE.SphereGeometry(500, 32, 32);
+            const skyMaterial = new THREE.MeshBasicMaterial({
+                color: 0x4a5f7a,
+                side: THREE.BackSide
+            });
+            const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+            scene.add(sky);
+        }
+
+        // Create Track
+        function createTrack() {
+            // Track base
+            const trackWidth = 30;
+            const trackLength = 400;
+
+            // Main track surface
+            const trackGeometry = new THREE.PlaneGeometry(trackWidth, trackLength);
+            const trackMaterial = new THREE.MeshPhongMaterial({
+                color: 0x333333,
+                roughness: 0.8
+            });
+            track = new THREE.Mesh(trackGeometry, trackMaterial);
+            track.rotation.x = -Math.PI / 2;
+            track.receiveShadow = true;
+            scene.add(track);
+
+            // Track lines
+            const lineGeometry = new THREE.PlaneGeometry(1, trackLength);
+            const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+            const centerLine = new THREE.Mesh(lineGeometry, lineMaterial);
+            centerLine.rotation.x = -Math.PI / 2;
+            centerLine.position.y = 0.1;
+            scene.add(centerLine);
+
+            // Side barriers
+            const barrierGeometry = new THREE.BoxGeometry(2, 5, trackLength);
+            const barrierMaterial = new THREE.MeshPhongMaterial({ color: 0x666666 });
+
+            const leftBarrier = new THREE.Mesh(barrierGeometry, barrierMaterial);
+            leftBarrier.position.x = -trackWidth / 2 - 1;
+            leftBarrier.position.y = 2.5;
+            scene.add(leftBarrier);
+
+            const rightBarrier = new THREE.Mesh(barrierGeometry, barrierMaterial);
+            rightBarrier.position.x = trackWidth / 2 + 1;
+            rightBarrier.position.y = 2.5;
+            scene.add(rightBarrier);
+
+            // Add some track decorations
+            for (let i = -trackLength/2; i < trackLength/2; i += 40) {
+                const lampGeometry = new THREE.CylinderGeometry(0.5, 0.5, 15);
+                const lampMaterial = new THREE.MeshPhongMaterial({ color: 0xffff00 });
+
+                const leftLamp = new THREE.Mesh(lampGeometry, lampMaterial);
+                leftLamp.position.set(-trackWidth/2 - 3, 7.5, i);
+                scene.add(leftLamp);
+
+                const rightLamp = new THREE.Mesh(lampGeometry, lampMaterial);
+                rightLamp.position.set(trackWidth/2 + 3, 7.5, i);
+                scene.add(rightLamp);
+
+                // Lamp lights
+                const lampLight = new THREE.PointLight(0xffff00, 0.5, 20);
+                lampLight.position.copy(leftLamp.position);
+                lampLight.position.y = 15;
+                scene.add(lampLight);
+            }
+        }
+
+        // Create Cars
+        function createCar(color, isBruiser = false) {
+            const carGroup = new THREE.Group();
+
+            // Car body
+            const bodyWidth = isBruiser ? 4 : 3;
+            const bodyHeight = isBruiser ? 2.5 : 2;
+            const bodyLength = isBruiser ? 7 : 6;
+
+            const bodyGeometry = new THREE.BoxGeometry(bodyWidth, bodyHeight, bodyLength);
+            const bodyMaterial = new THREE.MeshPhongMaterial({
+                color: color,
+                metalness: 0.6,
+                roughness: 0.4
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 1.5;
+            body.castShadow = true;
+            carGroup.add(body);
+
+            // Wheels
+            const wheelGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.5);
+            const wheelMaterial = new THREE.MeshPhongMaterial({ color: 0x222222 });
+
+            const wheelPositions = [
+                [-bodyWidth/2 + 0.5, 0.8, bodyLength/2 - 1],
+                [bodyWidth/2 - 0.5, 0.8, bodyLength/2 - 1],
+                [-bodyWidth/2 + 0.5, 0.8, -bodyLength/2 + 1],
+                [bodyWidth/2 - 0.5, 0.8, -bodyLength/2 + 1]
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                wheel.position.set(...pos);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.castShadow = true;
+                carGroup.add(wheel);
+            });
+
+            // Bruiser armor plates
+            if (isBruiser) {
+                const armorGeometry = new THREE.BoxGeometry(bodyWidth + 0.5, 0.5, bodyLength + 0.5);
+                const armorMaterial = new THREE.MeshPhongMaterial({
+                    color: 0x444444,
+                    metalness: 0.8
+                });
+                const armor = new THREE.Mesh(armorGeometry, armorMaterial);
+                armor.position.y = 0.5;
+                carGroup.add(armor);
+            }
+
+            // Headlights
+            const headlightGeometry = new THREE.SphereGeometry(0.3);
+            const headlightMaterial = new THREE.MeshBasicMaterial({ color: 0xffffaa });
+
+            const leftHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            leftHeadlight.position.set(-bodyWidth/2 + 0.5, 1.5, bodyLength/2);
+            carGroup.add(leftHeadlight);
+
+            const rightHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            rightHeadlight.position.set(bodyWidth/2 - 0.5, 1.5, bodyLength/2);
+            carGroup.add(rightHeadlight);
+
+            // Add spot lights for headlights
+            const headLight = new THREE.SpotLight(0xffffaa, 1, 50, Math.PI / 4);
+            headLight.position.set(0, 2, bodyLength/2);
+            headLight.target.position.set(0, 0, bodyLength/2 + 20);
+            carGroup.add(headLight);
+            carGroup.add(headLight.target);
+
+            return carGroup;
+        }
+
+        // Create Tsunami
+        function createTsunami() {
+            const tsunamiGroup = new THREE.Group();
+
+            // Wave mesh
+            const waveGeometry = new THREE.PlaneGeometry(100, 50, 50, 25);
+            const waveMaterial = new THREE.MeshPhongMaterial({
+                color: 0x006994,
+                transparent: true,
+                opacity: 0.8,
+                side: THREE.DoubleSide
+            });
+
+            const wave = new THREE.Mesh(waveGeometry, waveMaterial);
+            wave.rotation.y = Math.PI / 2;
+            tsunamiGroup.add(wave);
+
+            // Animate wave vertices
+            tsunamiGroup.userData.animateWave = function(time) {
+                const positions = wave.geometry.attributes.position;
+                for (let i = 0; i < positions.count; i++) {
+                    const x = positions.getX(i);
+                    const y = positions.getY(i);
+                    const waveHeight = Math.sin(x * 0.1 + time) * 2 + Math.cos(y * 0.1 + time) * 1.5;
+                    positions.setZ(i, waveHeight);
+                }
+                positions.needsUpdate = true;
+            };
+
+            // Foam particles
+            const foamGeometry = new THREE.BufferGeometry();
+            const foamCount = 200;
+            const foamPositions = new Float32Array(foamCount * 3);
+
+            for (let i = 0; i < foamCount; i++) {
+                foamPositions[i * 3] = (Math.random() - 0.5) * 80;
+                foamPositions[i * 3 + 1] = Math.random() * 30;
+                foamPositions[i * 3 + 2] = (Math.random() - 0.5) * 40;
+            }
+
+            foamGeometry.setAttribute('position', new THREE.BufferAttribute(foamPositions, 3));
+
+            const foamMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.5,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const foam = new THREE.Points(foamGeometry, foamMaterial);
+            tsunamiGroup.add(foam);
+
+            return tsunamiGroup;
+        }
+
+        // Shield Effect
+        function createShieldEffect() {
+            const shieldGeometry = new THREE.SphereGeometry(5, 16, 16);
+            const shieldMaterial = new THREE.MeshPhongMaterial({
+                color: 0x4ecdc4,
+                transparent: true,
+                opacity: 0.3,
+                emissive: 0x4ecdc4,
+                emissiveIntensity: 0.5
+            });
+
+            const shield = new THREE.Mesh(shieldGeometry, shieldMaterial);
+            shield.visible = false;
+            return shield;
+        }
+
+        // Initialize Game
+        function init() {
+            initThree();
+            createTrack();
+
+            // Create player car (Bruiser)
+            playerCar = createCar(0xff6b6b, true);
+            playerCar.position.set(-5, 0, -150);
+            playerCar.add(createShieldEffect());
+            scene.add(playerCar);
+
+            // Create AI car
+            aiCar = createCar(0x4ecdc4, false);
+            aiCar.position.set(5, 0, -150);
+            scene.add(aiCar);
+
+            // Create tsunami (hidden initially)
+            tsunami = createTsunami();
+            tsunami.position.set(0, 10, -300);
+            tsunami.visible = false;
+            scene.add(tsunami);
+
+            // Setup camera
+            camera.position.set(0, 15, -130);
+            camera.lookAt(playerCar.position);
+
+            // Event listeners
+            window.addEventListener('keydown', (e) => keys[e.key.toLowerCase()] = true);
+            window.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+            window.addEventListener('resize', onWindowResize);
+
+            // Shield ability
+            document.getElementById('shieldAbility').addEventListener('click', activateShield);
+
+            // Start game
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                gameState.phase = 'racing';
+                startRace();
+            }, 2000);
+
+            // Update loading bar
+            const loadingBar = document.querySelector('.loadingProgress');
+            loadingBar.style.width = '100%';
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Game Logic
+        function startRace() {
+            gameState.phase = 'racing';
+            gameState.raceTime = 0;
+
+            // Schedule disaster
+            setTimeout(() => {
+                triggerDisaster();
+            }, 20000); // 20 seconds into race
+        }
+
+        function triggerDisaster() {
+            gameState.phase = 'disaster';
+            document.getElementById('disasterWarning').style.display = 'block';
+
+            setTimeout(() => {
+                document.getElementById('disasterWarning').style.display = 'none';
+                tsunami.visible = true;
+
+                // Check if player is in last
+                if (gameState.playerPosition === 2) {
+                    activateHeroMode();
+                }
+            }, 3000);
+        }
+
+        function activateHeroMode() {
+            gameState.heroMode = true;
+            document.getElementById('heroMode').style.display = 'block';
+
+            // Start minigame
+            setTimeout(() => {
+                startMinigame();
+            }, 2000);
+        }
+
+        function startMinigame() {
+            gameState.minigameActive = true;
+            document.getElementById('minigame').style.display = 'block';
+
+            const canvas = document.getElementById('minigameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Simple click the orbs minigame
+            const orbs = [];
+            for (let i = 0; i < 5; i++) {
+                orbs.push({
+                    x: Math.random() * 350 + 25,
+                    y: Math.random() * 250 + 25,
+                    radius: 20,
+                    clicked: false
+                });
+            }
+
+            function drawMinigame() {
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                orbs.forEach(orb => {
+                    if (!orb.clicked) {
+                        ctx.fillStyle = '#4ecdc4';
+                        ctx.shadowBlur = 20;
+                        ctx.shadowColor = '#4ecdc4';
+                        ctx.beginPath();
+                        ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                });
+            }
+
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                orbs.forEach(orb => {
+                    if (!orb.clicked) {
+                        const dist = Math.sqrt((x - orb.x) ** 2 + (y - orb.y) ** 2);
+                        if (dist < orb.radius) {
+                            orb.clicked = true;
+                            gameState.minigameScore++;
+                            document.getElementById('minigameScore').textContent = `Progress: ${gameState.minigameScore}/5`;
+
+                            if (gameState.minigameScore === 5) {
+                                endMinigame(true);
+                            }
+                        }
+                    }
+                });
+
+                drawMinigame();
+            });
+
+            drawMinigame();
+
+            // Timeout
+            setTimeout(() => {
+                if (gameState.minigameActive) {
+                    endMinigame(false);
+                }
+            }, 10000);
+        }
+
+        function endMinigame(success) {
+            gameState.minigameActive = false;
+            document.getElementById('minigame').style.display = 'none';
+
+            if (success) {
+                // Hero success - slow down tsunami
+                gameState.disasterProgress = 0.5;
+            } else {
+                gameState.disasterProgress = 1;
+            }
+        }
+
+        function activateShield() {
+            if (gameState.shieldCooldown <= 0 && !gameState.shieldActive) {
+                gameState.shieldActive = true;
+                gameState.shieldCooldown = 5;
+
+                const shield = playerCar.children.find(child => child.geometry instanceof THREE.SphereGeometry);
+                if (shield) {
+                    shield.visible = true;
+                    setTimeout(() => {
+                        shield.visible = false;
+                        gameState.shieldActive = false;
+                    }, 3000);
+                }
+
+                document.getElementById('shieldAbility').classList.add('cooldown');
+            }
+        }
+
+        // Update functions
+        function updatePlayer(delta) {
+            const turnAmount = gameState.turnSpeed * delta;
+            const moveAmount = gameState.speed * delta * 0.1;
+
+            // Input handling
+            if (keys['arrowup'] || keys['w']) {
+                gameState.speed = Math.min(gameState.speed + gameState.acceleration * delta, gameState.maxSpeed);
+            } else if (keys['arrowdown'] || keys['s']) {
+                gameState.speed = Math.max(gameState.speed - gameState.deceleration * 2 * delta, -gameState.maxSpeed * 0.3);
+            } else {
+                // Natural deceleration
+                if (gameState.speed > 0) {
+                    gameState.speed = Math.max(gameState.speed - gameState.deceleration * delta, 0);
+                } else if (gameState.speed < 0) {
+                    gameState.speed = Math.min(gameState.speed + gameState.deceleration * delta, 0);
+                }
+            }
+
+            // Steering
+            if ((keys['arrowleft'] || keys['a']) && Math.abs(gameState.speed) > 10) {
+                playerCar.rotation.y += turnAmount * (gameState.speed / gameState.maxSpeed);
+                playerCar.position.x -= turnAmount * 15 * (gameState.speed / gameState.maxSpeed);
+            }
+            if ((keys['arrowright'] || keys['d']) && Math.abs(gameState.speed) > 10) {
+                playerCar.rotation.y -= turnAmount * (gameState.speed / gameState.maxSpeed);
+                playerCar.position.x += turnAmount * 15 * (gameState.speed / gameState.maxSpeed);
+            }
+
+            // Handbrake
+            if (keys['e']) {
+                gameState.speed *= 0.95;
+            }
+
+            // Move forward
+            playerCar.position.z += moveAmount;
+
+            // Track boundaries
+            playerCar.position.x = Math.max(-13, Math.min(13, playerCar.position.x));
+
+            // Update UI
+            document.querySelector('.speed').textContent = Math.abs(Math.round(gameState.speed));
+
+            // Update shield cooldown
+            if (gameState.shieldCooldown > 0) {
+                gameState.shieldCooldown -= delta;
+                if (gameState.shieldCooldown <= 0) {
+                    document.getElementById('shieldAbility').classList.remove('cooldown');
+                }
+            }
+        }
+
+        function updateAI(delta) {
+            // Simple AI that follows a sine wave pattern
+            const aiSpeed = 180;
+            const moveAmount = aiSpeed * delta * 0.1;
+
+            aiCar.position.z += moveAmount;
+            aiCar.position.x = Math.sin(aiCar.position.z * 0.01) * 8;
+
+            // Update positions
+            if (playerCar.position.z > aiCar.position.z) {
+                gameState.playerPosition = 1;
+            } else {
+                gameState.playerPosition = 2;
+            }
+
+            document.querySelector('.racePosition').textContent = `Position: ${gameState.playerPosition}/2`;
+        }
+
+        function updateCamera() {
+            // Follow cam
+            const idealOffset = new THREE.Vector3(0, 15, -20);
+            idealOffset.applyQuaternion(playerCar.quaternion);
+            idealOffset.add(playerCar.position);
+
+            camera.position.lerp(idealOffset, 0.1);
+            camera.lookAt(playerCar.position);
+        }
+
+        function updateTsunami(delta) {
+            if (tsunami.visible) {
+                // Move tsunami forward
+                const tsunamiSpeed = gameState.disasterProgress === 0.5 ? 50 : 100;
+                tsunami.position.z += tsunamiSpeed * delta * 0.1;
+
+                // Animate wave
+                if (tsunami.userData.animateWave) {
+                    tsunami.userData.animateWave(clock.getElapsedTime());
+                }
+
+                // Check collision
+                const distance = Math.abs(tsunami.position.z - playerCar.position.z);
+                if (distance < 20 && !gameState.shieldActive) {
+                    // Player hit by tsunami
+                    gameState.speed *= 0.5;
+                }
+            }
+        }
+
+        function updateRaceTimer(delta) {
+            gameState.raceTime += delta;
+            const minutes = Math.floor(gameState.raceTime / 60);
+            const seconds = Math.floor(gameState.raceTime % 60);
+            document.querySelector('.raceTimer').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            // End race after 60 seconds
+            if (gameState.raceTime >= 60) {
+                endRace();
+            }
+        }
+
+        function endRace() {
+            gameState.phase = 'ended';
+            alert(`Race Complete! Final Position: ${gameState.playerPosition}/2`);
+            location.reload();
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+
+            if (gameState.phase !== 'loading' && gameState.phase !== 'ended') {
+                updatePlayer(delta);
+                updateAI(delta);
+                updateCamera();
+                updateTsunami(delta);
+                updateRaceTimer(delta);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Start
+        init();
+        animate();
+    </script>
+</body>
+</html>
